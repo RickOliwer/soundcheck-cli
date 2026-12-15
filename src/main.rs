@@ -26,20 +26,13 @@ fn main() -> anyhow::Result<()> {
     let doc = Html::parse_document(&html);
     let selector = Selector::parse(r#"script[type="application/ld+json"]"#).unwrap();
     let mut errors = 0;
-    for script in doc.select(&selector) {
-        let raw = script.inner_html();
-        match serde_json::from_str::<serde_json::Value>(&raw) {
-            Ok(json) => {
-                println!("✓ Valid: {}", json["@type"]);
-                for issue in check_product(&json) {
-                    println!("  ✗ {}", issue.message);
-                    errors += 1;
-                }
-            }
-            Err(e) => {
-                println!("✗ Invalid JSON: {}", e);
+    for issue in check_product(&json) {
+        match issue.severity {
+            Severity::Error => {
+                println!("  ✗ {}", issue.message);
                 errors += 1;
             }
+            Severity::Warning => println!("  ⚠ {}", issue.message),
         }
     }
 
@@ -56,10 +49,10 @@ fn main() -> anyhow::Result<()> {
 fn check_product(json: &serde_json::Value) -> Vec<Issue> {
     let mut issues = Vec::new();
 
-    if json["@type"] == "Product" && json["name"].is_null() {
+    if json["@type"] == "Product" && json["image"].is_null() {
         issues.push(Issue {
-            severity: Severity::Error,
-            message: "Product is missing required field: name".to_string(),
+            severity: Severity::Warning,
+            message: "Product is missing recommended field: image".to_string(),
         });
     }
 
