@@ -6,6 +6,16 @@ struct Args {
     url: String,
 }
 
+enum Severity {
+    Error,
+    Warning,
+}
+
+struct Issue {
+    severity: Severity,
+    message: String,
+}
+
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
     println!("Checking: {}", args.url);
@@ -21,7 +31,10 @@ fn main() -> anyhow::Result<()> {
         match serde_json::from_str::<serde_json::Value>(&raw) {
             Ok(json) => {
                 println!("✓ Valid: {}", json["@type"]);
-                errors += check_product(&json);
+                for issue in check_product(&json) {
+                    println!("  ✗ {}", issue.message);
+                    errors += 1;
+                }
             }
             Err(e) => {
                 println!("✗ Invalid JSON: {}", e);
@@ -40,10 +53,15 @@ fn main() -> anyhow::Result<()> {
 }
 
 // 2. new function, placed after main's closing }
-fn check_product(json: &serde_json::Value) -> usize {
+fn check_product(json: &serde_json::Value) -> Vec<Issue> {
+    let mut issues = Vec::new();
+
     if json["@type"] == "Product" && json["name"].is_null() {
-        println!("  ✗ Product is missing required field: name");
-        return 1;
+        issues.push(Issue {
+            severity: Severity::Error,
+            message: "Product is missing required field: name".to_string(),
+        });
     }
-    0
+
+    issues
 }
