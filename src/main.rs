@@ -1,3 +1,11 @@
+use clap::Parser;
+
+#[derive(Parser)]
+struct Args {
+    url: String,
+}
+
 fn main() {
-    println!("Hello, world!");
+    let args = Args::parse();
+    println!("Checking: {}", args.url);
 }
