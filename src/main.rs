@@ -17,7 +17,11 @@ fn main() -> anyhow::Result<()> {
     let selector = Selector::parse(r#"script[type="application/ld+json"]"#).unwrap();
 
     for script in doc.select(&selector){
-        println!("Found JSON-LD:\n{}", script.inner_html());
+        let raw = script.inner_html();
+        match serde_json::from_str::<serde_json::Value>(&raw){
+            Ok(json) => println!("✓ Valid: {}", json["@type"]),
+            Err(e) => println!("✗ Invalid JSON: {}", e),
+        }
     }
 
     Ok(())
