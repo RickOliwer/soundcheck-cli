@@ -19,7 +19,13 @@ fn main() -> anyhow::Result<()> {
     for script in doc.select(&selector){
         let raw = script.inner_html();
         match serde_json::from_str::<serde_json::Value>(&raw){
-            Ok(json) => println!("✓ Valid: {}", json["@type"]),
+            Ok(json) => {
+                println!("✓ Valid: {}", json["@type"]);
+
+                if json["@type"] == "Product" && json["name"].is_null() {
+                    println!("  ✗ Product is missing required field: name");
+                }
+            },
             Err(e) => println!("✗ Invalid JSON: {}", e),
         }
     }
